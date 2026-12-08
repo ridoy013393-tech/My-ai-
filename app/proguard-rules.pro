@@ -3,6 +3,7 @@
 
 -keep class com.llamatik.** { *; }
 -keepinterface com.llamatik.** { *; }
+-keep class * implements com.llamatik.library.platform.GenStream { *; }
 -keepclassmembers class com.llamatik.** {
     native <methods>;
     *;

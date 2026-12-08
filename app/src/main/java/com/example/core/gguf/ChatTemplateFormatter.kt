@@ -24,8 +24,9 @@ object ChatTemplateFormatter {
             return when {
                 "<|im_start|>" in tmpl -> ChatTemplateFamily.CHATML
                 "<|start_header_id|>" in tmpl || "<|begin_of_text|>" in tmpl -> ChatTemplateFamily.LLAMA3
-                "<start_of_turn>" in tmpl -> ChatTemplateFamily.GEMMA
                 "<|user|>" in tmpl && "<|end|>" in tmpl -> ChatTemplateFamily.PHI3
+                "<|user|>" in tmpl && "</s>" in tmpl -> ChatTemplateFamily.ZEPHYR
+                "<start_of_turn>" in tmpl -> ChatTemplateFamily.GEMMA
                 "[INST]" in tmpl -> ChatTemplateFamily.MISTRAL_INSTRUCT
                 else -> detectByArch(architecture, modelName)
             }
@@ -38,6 +39,7 @@ object ChatTemplateFormatter {
         val name = modelName.lowercase()
         return when {
             arch.startsWith("qwen") || "smollm" in name || "qwen" in name -> ChatTemplateFamily.CHATML
+            "tinyllama" in name || "zephyr" in name || arch == "tinyllama" -> ChatTemplateFamily.ZEPHYR
             arch.startsWith("gemma") || "gemma" in name -> ChatTemplateFamily.GEMMA
             arch.startsWith("phi") || "phi-3" in name || "phi3" in name -> ChatTemplateFamily.PHI3
             arch.startsWith("mistral") || arch.startsWith("mixtral") -> ChatTemplateFamily.MISTRAL_INSTRUCT
@@ -93,6 +95,17 @@ object ChatTemplateFormatter {
                     append(turn.content).append("<|eot_id|>")
                 }
                 append("<|start_header_id|>assistant<|end_header_id|>\n\n")
+            }
+
+            ChatTemplateFamily.ZEPHYR -> buildString {
+                if (systemPrompt.isNotBlank()) {
+                    append("<|system|>\n").append(systemPrompt.trim()).append("</s>\n")
+                }
+                cleanTurns.forEach { turn ->
+                    val tag = if (turn.role == ChatMessageRole.USER) "<|user|>" else "<|assistant|>"
+                    append(tag).append('\n').append(turn.content).append("</s>\n")
+                }
+                append("<|assistant|>\n")
             }
 
             ChatTemplateFamily.GEMMA -> buildString {
@@ -160,6 +173,9 @@ object ChatTemplateFormatter {
             "<|end|>",
             "</s>",
             "<|endoftext|>",
+            "<|user|>",
+            "<|system|>",
+            "<|assistant|>",
         )
         var cleaned = text
         for (marker in stopMarkers) {

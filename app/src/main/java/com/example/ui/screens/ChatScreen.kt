@@ -50,6 +50,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -70,6 +71,7 @@ import com.example.core.model.InferenceMode
 import com.example.core.model.ModelRuntimeState
 import com.example.data.local.ChatMessageEntity
 import com.example.ui.MyAiUiState
+import kotlinx.coroutines.delay
 
 @Composable
 fun ChatScreen(
@@ -156,6 +158,7 @@ fun ChatScreen(
                                 } else {
                                     "Cloud Placeholder"
                                 },
+                                prefillingLabel = strings.prefillingStatus,
                                 tps = uiState.streamingTps,
                             )
                         }
@@ -545,8 +548,20 @@ private fun ChatBubbleItem(
 private fun StreamingBubble(
     text: String,
     modelLabel: String,
+    prefillingLabel: String,
     tps: Float,
 ) {
+    var elapsedSec by remember { mutableIntStateOf(0) }
+    LaunchedEffect(text.isBlank()) {
+        if (text.isBlank()) {
+            elapsedSec = 0
+            while (true) {
+                delay(1_000L)
+                elapsedSec++
+            }
+        }
+    }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.Start,
@@ -558,7 +573,11 @@ private fun StreamingBubble(
             modifier = Modifier.widthIn(max = 580.dp),
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
-                val stats = if (tps > 0f) "$modelLabel • ${String.format("%.1f", tps)} tok/s" else "$modelLabel • ..."
+                val stats = if (tps > 0f) {
+                    "$modelLabel • ${String.format("%.1f", tps)} tok/s"
+                } else {
+                    "$modelLabel • ${elapsedSec}s"
+                }
                 Text(
                     text = stats,
                     style = MaterialTheme.typography.labelSmall,
@@ -566,7 +585,7 @@ private fun StreamingBubble(
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = if (text.isBlank()) "Thinking..." else "$text ▍",
+                    text = if (text.isBlank()) "$prefillingLabel... (${elapsedSec}s)" else "$text ▍",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

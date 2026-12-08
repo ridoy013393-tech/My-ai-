@@ -143,8 +143,32 @@ class GgufEngineUnitTest {
         assertTrue(llama3.contains("<|start_header_id|>user<|end_header_id|>"))
         assertTrue(llama3.endsWith("<|start_header_id|>assistant<|end_header_id|>\n\n"))
 
+        val zephyrDetected = ChatTemplateFormatter.detectTemplateFamily(
+            rawChatTemplate = "{% for message in messages %}<|{{ message['role'] }}|>\n{{ message['content'] }}</s>\n{% endfor %}",
+            architecture = "llama",
+            modelName = "Tinyllama 1.1b",
+        )
+        assertEquals(ChatTemplateFamily.ZEPHYR, zephyrDetected)
+
+        val zephyrByName = ChatTemplateFormatter.detectTemplateFamily(
+            rawChatTemplate = null,
+            architecture = "llama",
+            modelName = "TinyLlama-1.1B-Chat-v1.0-Q4_K_M",
+        )
+        assertEquals(ChatTemplateFamily.ZEPHYR, zephyrByName)
+
+        val zephyr = ChatTemplateFormatter.formatPrompt(
+            family = ChatTemplateFamily.ZEPHYR,
+            systemPrompt = "Be concise.",
+            turns = turns,
+        )
+        assertTrue(zephyr.startsWith("<|system|>\nBe concise.</s>\n"))
+        assertTrue(zephyr.contains("<|user|>\nহ্যালো!</s>\n"))
+        assertTrue(zephyr.endsWith("<|assistant|>\n"))
+
         val stripped = ChatTemplateFormatter.stripTrailingStopMarkers("Hello world!<|im_end|> extra")
         assertEquals("Hello world!", stripped)
+        assertEquals("Hi there!", ChatTemplateFormatter.stripTrailingStopMarkers("Hi there!</s><|user|>"))
     }
 
     private sealed interface GgufEntry {

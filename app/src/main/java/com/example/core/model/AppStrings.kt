@@ -53,6 +53,8 @@ data class AppStrings(
     val diagnosticsTitle: String,
     val ggufGuideTitle: String,
     val ggufGuideBody: String,
+    val lowRamCompact: String,
+    val prefillingStatus: String,
 )
 
 object BilingualStrings {
@@ -109,6 +111,8 @@ object BilingualStrings {
         diagnosticsTitle = "Runtime Diagnostics",
         ggufGuideTitle = "3GB RAM Android 12+ Compatibility Guide",
         ggufGuideBody = "• Best size: 0.5B–1.5B Q4_K_M or Q4_0 (< 1.3 GB)\n• Warning zone: 1.35 GB – 2.0 GB (uses 512 context)\n• Blocked: > 2.1 GB on 3GB RAM devices to prevent OOM crashes\n• Supported: Llama, Qwen2/2.5, Gemma, Phi-3, Mistral, SmolLM",
+        lowRamCompact = "Safe Mode",
+        prefillingStatus = "Processing prompt",
     )
 
     val Bengali = AppStrings(
@@ -164,6 +168,8 @@ object BilingualStrings {
         diagnosticsTitle = "রানটাইম ডায়াগনস্টিক্স",
         ggufGuideTitle = "৩জিবি র‍্যাম Android 12+ নির্দেশিকা",
         ggufGuideBody = "• সেরা সাইজ: 0.5B–1.5B Q4_K_M বা Q4_0 (< ১.৩ জিবি)\n• সতর্কতা: ১.৩৫ – ২.০ জিবি (৫১২ কনটেক্সট ব্যবহৃত হবে)\n• ব্লকড: ৩জিবি ডিভাইসে ২.১ জিবির বেশি ফাইল OOM রোধে ব্লক করা হয়\n• সমর্থিত: Llama, Qwen2/2.5, Gemma, Phi-3, Mistral, SmolLM",
+        lowRamCompact = "সেফ মোড",
+        prefillingStatus = "প্রম্পট প্রসেস হচ্ছে",
     )
 
     fun forLanguage(language: AppLanguage): AppStrings = when (language) {

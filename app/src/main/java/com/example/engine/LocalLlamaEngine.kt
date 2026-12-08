@@ -60,6 +60,9 @@ class LocalLlamaEngine {
     private var loadedThreads: Int = 2
 
     @Volatile
+    private var loadedBatchSize: Int = 128
+
+    @Volatile
     private var nativeChatTemplateAvailable: Boolean = false
 
     suspend fun loadModel(
@@ -98,13 +101,14 @@ class LocalLlamaEngine {
 
             val threads = memory.recommendedThreads
             val batchSize = memory.recommendedBatchSize
+            val safeMaxTokens = minOf(config.maxTokens, (safeCtx - 64).coerceAtLeast(96))
 
             onStageProgress(35, "Configuring llama.cpp (ctx=$safeCtx, threads=$threads, mmap=true)...")
 
             try {
                 LlamaBridge.updateGenerateParams(
                     temperature = config.temperature,
-                    maxTokens = config.maxTokens,
+                    maxTokens = safeMaxTokens,
                     topP = config.topP,
                     topK = config.topK,
                     repeatPenalty = config.repeatPenalty,
@@ -139,6 +143,7 @@ class LocalLlamaEngine {
                 loadedModelId = model.id
                 loadedContextSize = safeCtx
                 loadedThreads = threads
+                loadedBatchSize = batchSize
 
                 onStageProgress(100, "Model ready")
                 LocalLoadResult.Ready(
@@ -183,10 +188,11 @@ class LocalLlamaEngine {
             } else {
                 loadedContextSize
             }
+            val safeMaxTokens = minOf(config.maxTokens, (activeCtx - 64).coerceAtLeast(96))
             runCatching {
                 LlamaBridge.updateGenerateParams(
                     temperature = config.temperature,
-                    maxTokens = config.maxTokens,
+                    maxTokens = safeMaxTokens,
                     topP = config.topP,
                     topK = config.topK,
                     repeatPenalty = config.repeatPenalty,
@@ -221,7 +227,29 @@ class LocalLlamaEngine {
         val streamJob = launch(Dispatchers.IO) {
             engineMutex.withLock {
                 try {
-                    LlamaBridge.generateStream(
+                    // Estimate prompt tokens conservatively and cap maxTokens so n_tokens + gen stays safely within n_ctx - 16.
+                    val approxPromptTokens = (formattedPrompt.length / 2.6f).toInt().coerceAtLeast(16)
+                    val safeMaxTokens = minOf(
+                        config.maxTokens,
+                        (loadedContextSize - approxPromptTokens - 32).coerceIn(64, 512),
+                    )
+                    LlamaBridge.updateGenerateParams(
+                        temperature = config.temperature,
+                        maxTokens = safeMaxTokens,
+                        topP = config.topP,
+                        topK = config.topK,
+                        repeatPenalty = config.repeatPenalty,
+                        contextLength = loadedContextSize,
+                        numThreads = loadedThreads,
+                        useMmap = true,
+                        flashAttention = false,
+                        batchSize = loadedBatchSize,
+                        gpuLayers = 0,
+                    )
+                    // Reset KV cache + session tokens so generateContinueStream executes its live per-token onDelta loop cleanly.
+                    runCatching { LlamaBridge.sessionReset() }
+
+                    LlamaBridge.generateContinueStream(
                         prompt = formattedPrompt,
                         callback = object : GenStream {
                             override fun onDelta(text: String) {

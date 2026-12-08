@@ -13,6 +13,7 @@ enum class InferenceMode {
 enum class ChatTemplateFamily(val label: String) {
     CHATML("ChatML"),
     LLAMA3("Llama-3"),
+    ZEPHYR("Zephyr"),
     GEMMA("Gemma"),
     PHI3("Phi-3"),
     MISTRAL_INSTRUCT("Mistral"),

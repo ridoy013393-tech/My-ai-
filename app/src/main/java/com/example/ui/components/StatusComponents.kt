@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,9 +78,10 @@ fun MyAiTopBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -158,7 +160,13 @@ private fun RuntimeStatusPill(
     val (label, dotColor) = when {
         mode == InferenceMode.CLOUD -> strings.cloudMode to StatusWarnAmber
         runtimeState is ModelRuntimeState.Ready -> "${strings.readyStatus} • ${runtimeState.model.displayName}" to StatusReadyGreen
-        runtimeState is ModelRuntimeState.Generating -> "${strings.generatingStatus} (${String.format("%.1f", runtimeState.tokensPerSecond)} t/s)" to StatusReadyGreen
+        runtimeState is ModelRuntimeState.Generating -> {
+            if (runtimeState.tokensPerSecond > 0f) {
+                "${strings.generatingStatus} (${String.format("%.1f", runtimeState.tokensPerSecond)} t/s)" to StatusReadyGreen
+            } else {
+                "${strings.generatingStatus}..." to StatusReadyGreen
+            }
+        }
         runtimeState is ModelRuntimeState.Loading -> "${strings.loadingStatus} ${runtimeState.progressPercent}%" to StatusWarnAmber
         runtimeState is ModelRuntimeState.Validating -> strings.loadingStatus to StatusWarnAmber
         runtimeState is ModelRuntimeState.Error -> strings.errorStatus to StatusDangerRed
@@ -240,7 +248,7 @@ private fun ModeSegment(
             .background(bg)
             .testTag(testTag)
             .clickable(onClick = onClick)
-            .padding(horizontal = 9.dp, vertical = 7.dp),
+            .padding(horizontal = 7.dp, vertical = 7.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -272,7 +280,13 @@ fun MemoryTelemetryStrip(
     }
     val ctxInfo = when (runtimeState) {
         is ModelRuntimeState.Ready -> "Ctx ${runtimeState.activeContextSize} • ${runtimeState.activeTemplate}"
-        is ModelRuntimeState.Generating -> "Streaming ${String.format("%.1f", runtimeState.tokensPerSecond)} tok/s"
+        is ModelRuntimeState.Generating -> {
+            if (runtimeState.tokensPerSecond > 0f) {
+                "${String.format("%.1f", runtimeState.tokensPerSecond)} tok/s"
+            } else {
+                strings.prefillingStatus
+            }
+        }
         else -> "Rec Ctx ${memory.recommendedContextSize}"
     }
 
@@ -280,11 +294,14 @@ fun MemoryTelemetryStrip(
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f),
+        ) {
             Box(
                 modifier = Modifier
                     .size(7.dp)
@@ -293,16 +310,20 @@ fun MemoryTelemetryStrip(
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "${memory.availableRamMb}/${memory.totalRamMb} MB RAM free",
+                text = "${memory.availableRamMb}/${memory.totalRamMb} MB RAM",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (memory.isLowRamDevice) {
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "• ${strings.lowRamBadge}",
+                    text = "• ${strings.lowRamCompact}",
                     style = MaterialTheme.typography.labelSmall,
                     color = StatusWarnAmber,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

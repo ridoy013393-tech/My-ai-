@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">My AI</string>
+    <string name="app_tagline">Hybrid Local &amp; Cloud AI</string>
+    <string name="cd_app_logo">My AI neural core</string>
+    <string name="cd_hero_illustration">Hybrid AI neural processor illustration</string>
+    <string name="cd_send_message">Send message</string>
+    <string name="cd_stop_generation">Stop generation</string>
+    <string name="cd_import_model">Import GGUF model</string>
+    <string name="cd_clear_chat">Clear chat</string>
+    <string name="cd_copy_message">Copy message</string>
+    <string name="cd_delete_model">Delete model</string>
+    <string name="cd_delete_conversation">Delete conversation</string>
+    <string name="cd_navigate_back">Navigate back</string>
+</resources>

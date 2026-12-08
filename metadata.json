@@ -1,0 +1,6 @@
+{
+  "name": "My AI",
+  "description": "Hybrid local GGUF and cloud AI assistant with memory-aware llama.cpp inference, SAF model import, streaming chat, and English/Bengali support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
